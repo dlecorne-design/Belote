@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Belote — Vous contre la machine (12 donnes)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: #131c15; color: #f1f1f1; overflow: hidden;
+  }
+  #app { display: flex; height: 100vh; }
+
+  /* ---------- Panneau latéral ---------- */
+  #side {
+    width: 265px; min-width: 265px; background: #10180f;
+    padding: 14px; overflow-y: auto; border-right: 1px solid #ffffff14;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  #side h1 { font-size: 22px; letter-spacing: 1px; color: #e8c96a; }
+  #side h1 small { display: block; font-size: 11px; color: #9aa79b; font-weight: 400; letter-spacing: 0; }
+  .panel { background: #18231a; border: 1px solid #ffffff12; border-radius: 10px; padding: 10px; }
+  .panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #9aa79b; margin-bottom: 6px; }
+  #contract { font-size: 15px; min-height: 20px; }
+  #contract .trump { font-size: 18px; font-weight: 700; }
+  #live { font-size: 13px; line-height: 1.7; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 3px 4px; text-align: center; border-bottom: 1px solid #ffffff10; }
+  th { color: #9aa79b; font-weight: 600; font-size: 11px; text-transform: uppercase; }
+  td.red { color: #e07b6a; } td.black { color: #cfd8cf; }
+  tr.future td { color: #4c584c; }
+  tr.current { background: #e8c96a1a; }
+  tfoot td { font-weight: 700; border-top: 2px solid #e8c96a55; border-bottom: none; }
+  details { font-size: 12px; color: #b9c4b9; line-height: 1.55; }
+  details summary { cursor: pointer; color: #e8c96a; font-size: 13px; margin-bottom: 4px; }
+  details p { margin: 6px 0; }
+  details b { color: #e9e9e9; }
+
+  /* ---------- Table de jeu ---------- */
+  #table {
+    flex: 1; position: relative;
+    background: radial-gradient(ellipse at 50% 42%, #35794c 0%, #275e3a 55%, #1c4529 100%);
+  }
+  .seat { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 2; }
+  .seat.north { top: 14px; left: 50%; transform: translateX(-50%); }
+  .seat.west  { left: 18px; top: 46%; transform: translateY(-50%); }
+  .seat.east  { right: 18px; top: 46%; transform: translateY(-50%); }
+  .seat .label {
+    background: rgba(0,0,0,.45); padding: 3px 12px; border-radius: 12px;
+    font-size: 13px; white-space: nowrap; transition: background .2s;
+  }
+  .seat.turn .label { background: #e8c96a; color: #131c15; font-weight: 700; }
+  .seat .role { font-size: 10px; color: #cfe0cf; opacity: .85; }
+  .mini { display: flex; padding-left: 14px; }
+  .mini .back {
+    width: 25px; height: 36px; border-radius: 4px; margin-left: -14px;
+    background: repeating-linear-gradient(45deg, #7c1f1f 0 4px, #942a2a 4px 8px);
+    border: 1px solid #ffffff55; box-shadow: 0 1px 3px rgba(0,0,0,.5);
+  }
+
+  /* ---------- Pli central ---------- */
+  #trick { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  .slot { position: absolute; width: 68px; height: 96px; }
+  .slot[data-pos="0"] { bottom: 178px; left: 50%; transform: translateX(-50%); }
+  .slot[data-pos="1"] { top: 50%; left: calc(50% - 165px); transform: translateY(-50%); }
+  .slot[data-pos="2"] { top: 132px; left: 50%; transform: translateX(-50%); }
+  .slot[data-pos="3"] { top: 50%; right: calc(50% - 165px); transform: translateY(-50%); }
+
+  /* ---------- Cartes ---------- */
+  .card {
+    width: 68px; height: 96px; background: #fbfaf3; border-radius: 8px;
+    border: 1px solid #8a8a80; color: #17171c;
+    display: inline-flex; flex-direction: column; justify-content: space-between;
+    padding: 4px 6px; font-weight: 700; user-select: none;
+    box-shadow: 0 3px 7px rgba(0,0,0,.45);
+  }
+  .card.red { color: #c0392b; }
+  .card .corner { font-size: 15px; line-height: 1.05; text-align: center; }
+  .card .corner.bot { transform: rotate(180deg); }
+  .card .mid { align-self: center; font-size: 32px; }
+  .card.small { width: 48px; height: 68px; border-radius: 6px; }
+  .card.small .mid { font-size: 22px; }
+  .card.small .corner { font-size: 12px; }
+
+  /* ---------- Main du joueur ---------- */
+  #handWrap { position: absolute; bottom: 14px; left: 0; right: 0; display: flex; justify-content: center; z-index: 3; }
+  #hand { display: flex; padding-left: 32px; }
+  #hand .card { margin-left: -32px; cursor: pointer; transition: transform .12s ease; position: relative; }
+  #hand .card:hover { transform: translateY(-10px); z-index: 5; }
+  #hand .card.playable { box-shadow: 0 0 0 2px #e8c96a, 0 3px 9px rgba(0,0,0,.5); }
+  #hand .card.dim { opacity: .35; pointer-events: none; }
+  #hand.waiting .card { cursor: default; }
+
+  /* ---------- Messages ---------- */
+  #banner {
+    position: absolute; top: 74px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,.55); padding: 6px 18px; border-radius: 16px;
+    font-size: 14px; min-height: 18px; text-align: center; white-space: nowrap; z-index: 4;
+  }
+  #toast {
+    position: absolute; top: 116px; left: 50%; transform: translateX(-50%);
+    background: #e8c96a; color: #131c15; font-weight: 700; font-size: 14px;
+    padding: 5px 16px; border-radius: 16px; opacity: 0; transition: opacity .25s;
+    pointer-events: none; z-index: 6;
+  }
+  #toast.show { opacity: 1; }
+
+  /* ---------- Enchères / boutons ---------- */
+  #bidPanel {
+    position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
+    background: rgba(9, 18, 11, .94); border: 1px solid #ffffff2e; border-radius: 14px;
+    padding: 18px 22px; display: none; flex-direction: column; gap: 12px;
+    align-items: center; z-index: 7; box-shadow: 0 8px 30px rgba(0,0,0,.6);
+  }
+  #bidPanel.show { display: flex; }
+  #bidPanel .title { font-size: 15px; font-weight: 600; }
+  #bidPanel .suits { display: flex; gap: 10px; }
+  .bidBtn {
+    width: 52px; height: 52px; border-radius: 10px; font-size: 26px; cursor: pointer;
+    background: #fbfaf3; border: 2px solid #8a8a80; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .bidBtn.red { color: #c0392b; } .bidBtn.black { color: #17171c; }
+  .bidBtn:hover { border-color: #e8c96a; transform: translateY(-3px); }
+  .actionBtn {
+    padding: 8px 22px; border-radius: 10px; border: 1px solid #ffffff33; cursor: pointer;
+    background: #2a3b2d; color: #f1f1f1; font-size: 14px; font-weight: 600;
+  }
+  .actionBtn:hover { background: #35493a; }
+  .actionBtn.gold { background: #e8c96a; color: #131c15; border-color: #e8c96a; }
+  .actionBtn.gold:hover { background: #f2d787; }
+  #centerBtn {
+    position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
+    display: none; z-index: 7;
+  }
+  #centerBtn.show { display: block; }
+
+  /* ---------- Modale de fin ---------- */
+  #modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,.72);
+    display: none; align-items: center; justify-content: center; z-index: 20;
+  }
+  #modal.show { display: flex; }
+  #modal .box {
+    background: #10180f; border: 1px solid #e8c96a55; border-radius: 16px;
+    padding: 32px 44px; text-align: center; max-width: 420px;
+  }
+  #modal .box h2 { font-size: 26px; margin-bottom: 10px; }
+  #modal .box .score { font-size: 20px; margin: 12px 0 20px; color: #e8c96a; font-weight: 700; }
+  #modal .box p { color: #b9c4b9; font-size: 14px; margin-bottom: 18px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <h1>Belote <small>Vous + Nord contre Ouest + Est — 12 donnes</small></h1>
+    <div class="panel"><h2>Contrat</h2><div id="contract">—</div></div>
+    <div class="panel"><h2>Donne en cours</h2><div id="live">Plis — Nous 0 / Eux 0<br>Points — Nous 0 / Eux 0</div></div>
+    <div class="panel">
+      <h2>Feuille de score</h2>
+      <table id="scoreTable">
+        <thead><tr><th>Donne</th><th>Nous</th><th>Eux</th></tr></thead>
+        <tbody></tbody>
+        <tfoot><tr><td>Total</td><td id="totUs">0</td><td id="totThem">0</td></tr></tfoot>
+      </table>
+    </div>
+    <details>
+      <summary>Règles appliquées</summary>
+      <p><b>Équipes :</b> Vous + Nord contre Ouest + Est. À chaque donne, chacun annonce une couleur d'atout ou passe ; la dernière annonce fait le preneur.</p>
+      <p><b>Valeurs :</b> à l'atout — Valet 20, 9&nbsp;: 14, As 11, 10&nbsp;: 10, Roi 4, Dame 3. Hors atout — As 11, 10&nbsp;: 10, Roi 4, Dame 3, Valet 2. Une donne vaut 162 points (10 de der inclus).</p>
+      <p><b>Comptage :</b> le camp du preneur doit faire au moins 82 points. Sinon il est «&nbsp;dedans&nbsp;» et la défense marque 162 (+20 si elle détient la belote). Capot (8 plis) : 252 points.</p>
+      <p><b>Belote :</b> Roi + Dame d'atout dans la même main = +20, toujours acquis au camp du détenteur.</p>
+      <p><b>Plis :</b> on fournit obligatoirement à la couleur demandée ; à défaut, on doit couper si l'on a de l'atout.</p>
+    </details>
+  </aside>
+
+  <main id="table">
+    <div class="seat north" id="seat2"><div class="label">Nord</div><div class="role">votre partenaire</div><div class="mini" id="mini2"></div></div>
+    <div class="seat west"  id="seat1"><div class="label">Ouest</div><div class="mini" id="mini1"></div></div>
+    <div class="seat east"  id="seat3"><div class="label">Est</div><div class="mini" id="mini3"></div></div>
+    <div class="seat south" id="seat0" style="bottom:118px;left:50%;transform:translateX(-50%);"><div class="label">Vous</div></div>
+
+    <div id="trick">
+      <div class="slot" data-pos="0"></div>
+      <div class="slot" data-pos="1"></div>
+      <div class="slot" data-pos="2"></div>
+      <div class="slot" data-pos="3"></div>
+    </div>
+
+    <div id="banner"></div>
+    <div id="toast"></div>
+
+    <div id="bidPanel">
+      <div class="title">À vous d'annoncer</div>
+      <div class="suits">
+        <button class="bidBtn black" data-suit="0">♠</button>
+        <button class="bidBtn red"   data-suit="1">♥</button>
+        <button class="bidBtn red"   data-suit="2">♦</button>
+        <button class="bidBtn black" data-suit="3">♣</button>
+      </div>
+      <button class="actionBtn" id="passBtn">Passer</button>
+    </div>
+
+    <button class="actionBtn gold" id="centerBtn">Donne suivante</button>
+
+    <div id="handWrap"><div id="hand"></div></div>
+  </main>
+</div>
+
+<div id="modal">
+  <div class="box">
+    <h2 id="finalTitle"></h2>
+    <div class="score" id="finalScore"></div>
+    <p id="finalText"></p>
+    <button class="actionBtn gold" id="replayBtn">Nouvelle partie</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= Constantes et fonctions pures ================= */
+
+const SUITS = ['\u2660', '\u2665', '\u2666', '\u2663']; // ♠ ♥ ♦ ♣
+const SUIT_RED = [false, true, true, false];
+const RANKS = ['7', '8', '9', 'V', 'D', 'R', '10', 'A'];
+const TRUMP_VAL = { 'V': 20, '9': 14, 'A': 11, '10': 10, 'R': 4, 'D': 3, '8': 0, '7': 0 };
+const SUIT_VAL  = { 'A': 11, '10': 10, 'R': 4, 'D': 3, 'V': 2, '9': 0, '8': 0, '7': 0 };
+const TRUMP_ORD = { '7': 0, '8': 1, 'D': 2, 'R': 3, '10': 4, 'A': 5, '9': 6, 'V': 7 };
+const SUIT_ORD  = { '7': 0, '8': 1, '9': 2, 'V': 3, 'D': 4, 'R': 5, '10': 6, 'A': 7 };
+const NAMES = ['Vous', 'Ouest', 'Nord', 'Est'];
+
+function cardVal(c, trump) { return c.s === trump ? TRUMP_VAL[c.r] : SUIT_VAL[c.r]; }
+function ordOf(c, trump) { return (c.s === trump ? TRUMP_ORD : SUIT_ORD)[c.r]; }
+
+function isBetter(a, b, trump, led) {
+  if (a.s === trump && b.s !== trump) return true;
+  if (b.s === trump && a.s !== trump) return false;
+  if (a.s === b.s) return ordOf(a, trump) > ordOf(b, trump);
+  return a.s === led;
+}
+
+function legalMoves(hand, trick, trump) {
+  if (!trick.length) return hand.slice();
+  const led = trick[0].c.s;
+  const same = hand.filter(c => c.s === led);
+  if (same.length) return same;
+  const tr = hand.filter(c => c.s === trump);
+  return tr.length ? tr : hand.slice();
+}
+
+function trickWinner(trick, trump) {
+  let best = trick[0];
+  for (let i = 1; i < trick.length; i++) {
+    if (isBetter(trick[i].c, best.c, trump, trick[0].c.s)) best = trick[i];
+  }
+  return best.seat;
+}
+
+function makeDeck() {
+  const d = [];
+  for (let s = 0; s < 4; s++) for (const r of RANKS) d.push({ s, r });
+  return d;
+}
+
+function shuffle(deck) {
+  const d = deck.slice();
+  for (let i = d.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [d[i], d[j]] = [d[j], d[i]];
+  }
+  return d;
+}
+
+function newDealState(dealer, scores, dealNo, dealResults) {
+  const deck = shuffle(makeDeck());
+  const hands = [[], [], [], []];
+  for (let i = 0; i < 32; i++) hands[i % 4].push(deck[i]);
+  return {
+    dealer, hands, trump: null, taker: null, currentBid: null,
+    trick: [], turn: dealer, points: [0, 0], tricksWon: [0, 0],
+    beloteSide: null, beloteStage: 0, beloteHolder: null, phase: 'bid', lastWinner: null,
+    scores, dealNo, dealResults
+  };
+}
+
+function finishTrickPoints(trick, trump, tricksWon) {
+  let pts = trick.reduce((s, p) => s + cardVal(p.c, trump), 0);
+  if (tricksWon[0] + tricksWon[1] === 8) pts += 10;
+  return pts;
+}
+
+function scoreDeal(points, tricksWon, takerTeam, beloteSide) {
+  const p = points.slice();
+  const res = [0, 0];
+  if (beloteSide != null) p[beloteSide] += 20;
+  if (tricksWon[0] === 8 || tricksWon[1] === 8) {
+    const w = tricksWon[0] === 8 ? 0 : 1;
+    res[w] = p[w] + 90;
+    res[1 - w] = beloteSide === (1 - w) ? 20 : 0;
+  } else if (p[takerTeam] >= 82) {
+    res[0] = p[0]; res[1] = p[1];
+  } else {
+    if (beloteSide === takerTeam) { res[takerTeam] = 20; res[1 - takerTeam] = 162; }
+    else if (beloteSide == null) { res[1 - takerTeam] = 162; }
+    else { res[beloteSide] = 182; res[1 - beloteSide] = 0; }
+  }
+  return res;
+}
+
+/* ================= IA ================= */
+
+function handStrength(hand, t) {
+  let sc = 0, nTr = 0;
+  for (const c of hand) {
+    if (c.s === t) {
+      nTr++;
+      if (c.r === 'V') sc += 7;
+      else if (c.r === '9') sc += 5;
+      else if (c.r === 'A') sc += 3;
+      else if (c.r === '10') sc += 2;
+      else sc += 0.5;
+    } else if (c.r === 'A') sc += 3;
+    else if (c.r === '10') sc += 1;
+  }
+  if (nTr >= 4) sc += 2;
+  return sc;
+}
+
+function aiBid(seat) {
+  const { hands } = game;
+  let best = null, bs = 0;
+  for (let t = 0; t < 4; t++) {
+    const s = handStrength(hands[seat], t);
+    if (s > bs) { bs = s; best = t; }
+  }
+  return bs >= 10 ? { suit: best } : null;
+}
+
+function looseVal(c, trump) {
+  return (c.s === trump ? 1000 : 0) + cardVal(c, trump);
+}
+
+function lowest(cards, trump) {
+  return cards.reduce((a, b) => (looseVal(b, trump) < looseVal(a, trump) ? b : a));
+}
+
+function chooseLead(seat, legal, trump) {
+  const isTakerSide = (seat % 2) === (game.taker % 2);
+  const trumps = legal.filter(c => c.s === trump).sort((a, b) => TRUMP_ORD[a.r] - TRUMP_ORD[b.r]);
+  if (isTakerSide && trumps.length && TRUMP_ORD[trumps[trumps.length - 1].r] >= 6) {
+    return trumps[trumps.length - 1];
+  }
+  const aces = legal.filter(c => c.s !== trump && c.r === 'A');
+  if (aces.length) return aces[0];
+  const bySuit = {};
+  for (const c of legal) {
+    if (c.s === trump) continue;
+    (bySuit[c.s] = bySuit[c.s] || []).push(c);
+  }
+  let bestS = null, bestLen = -1;
+  for (const s in bySuit) {
+    if (bySuit[s].length > bestLen) { bestLen = bySuit[s].length; bestS = s; }
+  }
+  if (bestS != null) {
+    const cs = bySuit[bestS].sort((a, b) => SUIT_ORD[a.r] - SUIT_ORD[b.r]);
+    return cs[0];
+  }
+  return trumps[0];
+}
+
+function aiChooseCard(seat) {
+  const { hands, trick, trump } = game;
+  const legal = legalMoves(hands[seat], trick, trump);
+  if (legal.length === 1) return legal[0];
+  if (!trick.length) return chooseLead(seat, legal, trump);
+  const led = trick[0].c.s;
+  const bestSoFar = trick.reduce((b, p) => isBetter(p.c, b, trump, led) ? p.c : b, trick[0].c);
+  const winnerSeat = trickWinner(trick, trump);
+  const partnerWinning = winnerSeat === (seat + 2) % 4;
+  if (partnerWinning) return lowest(legal, trump);
+  const winners = legal.filter(c => isBetter(c, bestSoFar, trump, led));
+  if (winners.length) {
+    winners.sort((a, b) => cardVal(a, trump) - cardVal(b, trump));
+    return winners[0];
+  }
+  return lowest(legal, trump);
+}
+
+function playCard(seat, card) {
+  const h = game.hands[seat];
+  h.splice(h.indexOf(card), 1);
+  game.trick.push({ seat, c: card });
+  if (game.trump != null && card.s === game.trump && (card.r === 'R' || card.r === 'D')) {
+    if (game.beloteStage === 0) {
+      const other = card.r === 'R' ? 'D' : 'R';
+      if (h.some(c => c.s === game.trump && c.r === other)) {
+        game.beloteStage = 1;
+        game.beloteSide = seat % 2;
+        game.beloteHolder = seat;
+        if (typeof uiBelote === 'function') uiBelote(seat, 'Belote !');
+      }
+    } else if (game.beloteStage === 1 && game.beloteHolder === seat) {
+      game.beloteStage = 2;
+      if (typeof uiBelote === 'function') uiBelote(seat, 'Rebelote !');
+    }
+  }
+  if (typeof uiOnCardPlayed === 'function') uiOnCardPlayed(seat, card);
+}
+
+function finishTrick() {
+  const w = trickWinner(game.trick, game.trump);
+  const side = w % 2;
+  game.tricksWon[side]++;
+  game.points[side] += finishTrickPoints(game.trick, game.trump, game.tricksWon);
+  game.lastWinner = w;
+  game.trick = [];
+  return w;
+}
+
+/* ================= Interface et déroulement ================= */
+
+if (typeof document !== 'undefined' && document.getElementById('table')) {
+  const $ = id => document.getElementById(id);
+  const els = {
+    hand: $('hand'), handWrap: $('handWrap'), banner: $('banner'), toast: $('toast'),
+    bidPanel: $('bidPanel'), centerBtn: $('centerBtn'), contract: $('contract'),
+    live: $('live'), scoreBody: document.querySelector('#scoreTable tbody'),
+    totUs: $('totUs'), totThem: $('totThem'), modal: $('modal'),
+    finalTitle: $('finalTitle'), finalScore: $('finalScore'), finalText: $('finalText')
+  };
+  const slots = {};
+  document.querySelectorAll('.slot').forEach(s => { slots[s.dataset.pos] = s; });
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  let game = { scores: [0, 0], dealNo: 1, dealResults: [], hands: null, trick: [], phase: 'idle', trump: null, taker: null, points: [0, 0], tricksWon: [0, 0] };
+  let uiResolveCard = null, uiResolveBid = null, uiResolveNext = null;
+
+  /* ---------- rendu ---------- */
+  function cardHTML(c, extra = '', small = false) {
+    const red = SUIT_RED[c.s] ? ' red' : '';
+    return `<div class="card${red}${small ? ' small' : ''}${extra}" ${small ? '' : `data-s="${c.s}" data-r="${c.r}"`}>` +
+      `<span class="corner">${c.r}<br>${SUITS[c.s]}</span>` +
+      `<span class="mid">${SUITS[c.s]}</span>` +
+      `<span class="corner bot">${c.r}<br>${SUITS[c.s]}</span></div>`;
+  }
+
+  function sortHand(seat) {
+    const t = game.trump;
+    game.hands[seat].sort((a, b) => {
+      if (t != null) {
+        const at = a.s === t, bt = b.s === t;
+        if (at !== bt) return at ? -1 : 1;
+      }
+      if (a.s !== b.s) return a.s - b.s;
+      return ordOf(b, t) - ordOf(a, t);
+    });
+  }
+
+  function renderHand(legal) {
+    sortHand(0);
+    els.hand.innerHTML = game.hands[0].map(c => cardHTML(c)).join('');
+    if (legal) {
+      [...els.hand.children].forEach((el, i) => {
+        const c = game.hands[0][i];
+        if (legal.includes(c)) el.classList.add('playable');
+        else el.classList.add('dim');
+      });
+      els.hand.classList.remove('waiting');
+    } else {
+      els.hand.classList.add('waiting');
+    }
+  }
+
+  function renderMiniHands() {
+    for (let s = 1; s < 4; s++) {
+      $('mini' + s).innerHTML = '<div class="back"></div>'.repeat(game.hands[s].length);
+    }
+  }
+
+  function renderTrick() {
+    for (const k in slots) slots[k].innerHTML = '';
+    for (const p of game.trick) {
+      slots[p.seat].innerHTML = cardHTML(p.c, '', true);
+    }
+  }
+
+  function setActiveSeat(seat) {
+    for (let s = 0; s < 4; s++) {
+      const el = $('seat' + s);
+      el.classList.toggle('turn', s === seat);
+    }
+  }
+
+  function renderContract() {
+    if (game.trump != null) {
+      els.contract.innerHTML = `<span class="trump ${SUIT_RED[game.trump] ? 'red' : 'black'}">${SUITS[game.trump]}</span> par ${NAMES[game.taker]} <span style="color:#9aa79b;font-size:12px;">(preneur)</span>`;
+      els.contract.className = SUIT_RED[game.trump] ? 'red' : 'black';
+    } else if (game.currentBid) {
+      const b = game.currentBid;
+      els.contract.innerHTML = `<span class="trump ${SUIT_RED[b.suit] ? 'red' : 'black'}">${SUITS[b.suit]}</span> annoncé par ${NAMES[b.seat]}`;
+    } else {
+      els.contract.textContent = '—';
+    }
+  }
+
+  function renderLive() {
+    els.live.innerHTML = `Plis — Nous ${game.tricksWon[0]} / Eux ${game.tricksWon[1]}<br>Points — Nous ${game.points[0]} / Eux ${game.points[1]}`;
+  }
+
+  function updateScoreTable() {
+    let rows = '';
+    for (let n = 1; n <= 12; n++) {
+      const r = game.dealResults.find(d => d.n === n);
+      const cls = r ? '' : (n === game.dealNo ? ' class="current"' : ' class="future"');
+      rows += `<tr${cls}><td>${n}</td><td>${r ? r.res[0] : '·'}</td><td>${r ? r.res[1] : '·'}</td></tr>`;
+    }
+    els.scoreBody.innerHTML = rows;
+    els.totUs.textContent = game.scores[0];
+    els.totThem.textContent = game.scores[1];
+  }
+
+  function setBanner(txt) { els.banner.textContent = txt; }
+
+  let toastTimer = null;
+  function uiBelote(seat, msg) {
+    els.toast.textContent = `${NAMES[seat]} : ${msg}`;
+    els.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove('show'), 1600);
+  }
+
+  function uiOnCardPlayed(seat, card) {
+    renderHand(null);
+    renderTrick();
+    renderMiniHands();
+    if (seat === 0) renderLive();
+  }
+
+  /* ---------- interactions ---------- */
+  els.hand.addEventListener('click', e => {
+    const el = e.target.closest('.card');
+    if (!el || !uiResolveCard) return;
+    const card = game.hands[0].find(c => c.s === +el.dataset.s && c.r === el.dataset.r);
+    if (!card) return;
+    const legal = legalMoves(game.hands[0], game.trick, game.trump);
+    if (!legal.includes(card)) return;
+    const r = uiResolveCard;
+    uiResolveCard = null;
+    r(card);
+  });
+
+  function waitHumanCard() {
+    return new Promise(res => {
+      uiResolveCard = res;
+      renderHand(legalMoves(game.hands[0], game.trick, game.trump));
+    });
+  }
+
+  document.querySelectorAll('.bidBtn').forEach(b => b.addEventListener('click', () => {
+    if (!uiResolveBid) return;
+    els.bidPanel.classList.remove('show');
+    const r = uiResolveBid;
+    uiResolveBid = null;
+    r({ suit: +b.dataset.suit });
+  }));
+  $('passBtn').addEventListener('click', () => {
+    if (!uiResolveBid) return;
+    els.bidPanel.classList.remove('show');
+    const r = uiResolveBid;
+    uiResolveBid = null;
+    r(null);
+  });
+
+  function waitHumanBid() {
+    return new Promise(res => {
+      uiResolveBid = res;
+      els.bidPanel.classList.add('show');
+    });
+  }
+
+  els.centerBtn.addEventListener('click', () => {
+    els.centerBtn.classList.remove('show');
+    if (uiResolveNext) { const r = uiResolveNext; uiResolveNext = null; r(); }
+  });
+
+  function waitNextDeal() {
+    return new Promise(res => {
+      uiResolveNext = res;
+      els.centerBtn.classList.add('show');
+    });
+  }
+
+  $('replayBtn').addEventListener('click', () => location.reload());
+
+  /* ---------- déroulement ---------- */
+  async function runDeal() {
+    game = newDealState((game.dealNo - 1) % 4, game.scores, game.dealNo, game.dealResults);
+    renderHand(null); renderMiniHands(); renderTrick(); renderContract(); renderLive(); updateScoreTable();
+
+    /* Enchères : chaque joueur s'exprime une fois, le dernier annonceur est preneur */
+    let bidder = (game.dealer + 1) % 4;
+    setBanner(`Donne ${game.dealNo} — enchères (donneur : ${NAMES[game.dealer]})`);
+    for (let i = 0; i < 4; i++) {
+      setActiveSeat(bidder);
+      let bid = null;
+      if (bidder === 0) bid = await waitHumanBid();
+      else { await sleep(650); bid = aiBid(bidder); }
+      if (bid) {
+        game.currentBid = { seat: bidder, suit: bid.suit };
+        setBanner(`${NAMES[bidder]} annonce ${SUITS[bid.suit]}`);
+        renderContract();
+      } else {
+        setBanner(`${NAMES[bidder]} passe`);
+      }
+      bidder = (bidder + 1) % 4;
+    }
+    setActiveSeat(-1);
+    if (!game.currentBid) {
+      setBanner('Tout le monde passe — nouvelle donne…');
+      await sleep(1400);
+      return runDeal();
+    }
+    game.trump = game.currentBid.suit;
+    game.taker = game.currentBid.seat;
+    renderContract(); renderHand(null);
+    setBanner(`Contrat : ${SUITS[game.trump]} — ${NAMES[game.taker]} preneur`);
+    await sleep(1100);
+
+    /* Jeu des 8 plis */
+    game.phase = 'play';
+    let leader = (game.dealer + 1) % 4;
+    for (let t = 0; t < 8; t++) {
+      game.trick = [];
+      renderTrick();
+      for (let i = 0; i < 4; i++) {
+        const seat = (leader + i) % 4;
+        game.turn = seat;
+        setActiveSeat(seat);
+        let card;
+        if (seat === 0) {
+          card = await waitHumanCard();
+        } else {
+          await sleep(620);
+          card = aiChooseCard(seat);
+        }
+        playCard(seat, card);
+        await sleep(120);
+      }
+      setActiveSeat(-1);
+      await sleep(750);
+      const w = finishTrick();
+      renderTrick(); renderLive();
+      setBanner(`${NAMES[w]} remporte le pli`);
+      await sleep(550);
+      leader = w;
+    }
+
+    /* Décompte */
+    game.phase = 'score';
+    const res = scoreDeal(game.points.slice(), game.tricksWon.slice(), game.taker % 2,
+      game.beloteStage > 0 ? game.beloteSide : null);
+    game.scores[0] += res[0];
+    game.scores[1] += res[1];
+    game.dealResults.push({ n: game.dealNo, res, taker: game.taker, trump: game.trump });
+    updateScoreTable();
+    setBanner(`Fin de donne ${game.dealNo} — Nous ${res[0]} / Eux ${res[1]}`);
+    renderLive();
+  }
+
+  async function runGame() {
+    for (let n = 1; n <= 12; n++) {
+      game.dealNo = n;
+      await runDeal();
+      if (n < 12) await waitNextDeal();
+    }
+    showFinal();
+  }
+
+  function showFinal() {
+    const us = game.scores[0], them = game.scores[1];
+    if (us > them) {
+      els.finalTitle.textContent = 'Victoire !';
+      els.finalText.textContent = 'Bravo, votre équipe l\u2019emporte après 12 donnes.';
+    } else if (them > us) {
+      els.finalTitle.textContent = 'Défaite…';
+      els.finalText.textContent = 'La machine gagne cette partie. Revanche ?';
+    } else {
+      els.finalTitle.textContent = 'Égalité parfaite !';
+      els.finalText.textContent = 'Les deux équipes terminent à égalité après 12 donnes.';
+    }
+    els.finalScore.textContent = `Nous ${us} — Eux ${them}`;
+    els.modal.classList.add('show');
+  }
+
+  updateScoreTable();
+  runGame();
+}
+</script>
+</body>
+</html>
