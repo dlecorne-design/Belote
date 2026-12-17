@@ -53,43 +53,43 @@
   }
   .seat.turn .label { background: #e8c96a; color: #131c15; font-weight: 700; }
   .seat .role { font-size: 10px; color: #cfe0cf; opacity: .85; }
-  .mini { display: flex; padding-left: 14px; }
+  .mini { display: flex; padding-left: 16px; }
   .mini .back {
-    width: 25px; height: 36px; border-radius: 4px; margin-left: -14px;
+    width: 29px; height: 42px; border-radius: 4px; margin-left: -16px;
     background: repeating-linear-gradient(45deg, #7c1f1f 0 4px, #942a2a 4px 8px);
-    border: 1px solid #ffffff55; box-shadow: 0 1px 3px rgba(0,0,0,.5);
+    border: 1px solid #ffffff66; box-shadow: 0 1px 3px rgba(0,0,0,.5);
   }
 
   /* ---------- Pli central ---------- */
   #trick { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
-  .slot { position: absolute; width: 68px; height: 96px; }
-  .slot[data-pos="0"] { bottom: 178px; left: 50%; transform: translateX(-50%); }
-  .slot[data-pos="1"] { top: 50%; left: calc(50% - 165px); transform: translateY(-50%); }
-  .slot[data-pos="2"] { top: 132px; left: 50%; transform: translateX(-50%); }
-  .slot[data-pos="3"] { top: 50%; right: calc(50% - 165px); transform: translateY(-50%); }
+  .slot { position: absolute; width: 66px; height: 92px; }
+  .slot[data-pos="0"] { bottom: 196px; left: 50%; transform: translateX(-50%); }
+  .slot[data-pos="1"] { top: 50%; left: calc(50% - 180px); transform: translateY(-50%); }
+  .slot[data-pos="2"] { top: 138px; left: 50%; transform: translateX(-50%); }
+  .slot[data-pos="3"] { top: 50%; right: calc(50% - 180px); transform: translateY(-50%); }
 
   /* ---------- Cartes ---------- */
   .card {
-    width: 68px; height: 96px; background: #fbfaf3; border-radius: 8px;
-    border: 1px solid #8a8a80; color: #17171c;
+    width: 82px; height: 116px; background: #ffffff; border-radius: 9px;
+    border: 2px solid #3c3c3c; color: #101014;
     display: inline-flex; flex-direction: column; justify-content: space-between;
-    padding: 4px 6px; font-weight: 700; user-select: none;
-    box-shadow: 0 3px 7px rgba(0,0,0,.45);
+    padding: 5px 7px; font-weight: 800; user-select: none;
+    box-shadow: 0 4px 10px rgba(0,0,0,.55);
   }
-  .card.red { color: #c0392b; }
-  .card .corner { font-size: 15px; line-height: 1.05; text-align: center; }
+  .card.red { color: #d3202a; }
+  .card .corner { font-size: 19px; line-height: 1.08; text-align: center; }
   .card .corner.bot { transform: rotate(180deg); }
-  .card .mid { align-self: center; font-size: 32px; }
-  .card.small { width: 48px; height: 68px; border-radius: 6px; }
-  .card.small .mid { font-size: 22px; }
-  .card.small .corner { font-size: 12px; }
+  .card .mid { align-self: center; font-size: 42px; }
+  .card.small { width: 66px; height: 92px; border-radius: 7px; border-width: 1.5px; }
+  .card.small .mid { font-size: 30px; }
+  .card.small .corner { font-size: 14px; }
 
   /* ---------- Main du joueur ---------- */
   #handWrap { position: absolute; bottom: 14px; left: 0; right: 0; display: flex; justify-content: center; z-index: 3; }
-  #hand { display: flex; padding-left: 32px; }
-  #hand .card { margin-left: -32px; cursor: pointer; transition: transform .12s ease; position: relative; }
-  #hand .card:hover { transform: translateY(-10px); z-index: 5; }
-  #hand .card.playable { box-shadow: 0 0 0 2px #e8c96a, 0 3px 9px rgba(0,0,0,.5); }
+  #hand { display: flex; padding-left: 36px; }
+  #hand .card { margin-left: -36px; cursor: pointer; transition: transform .12s ease; position: relative; }
+  #hand .card:hover { transform: translateY(-12px); z-index: 5; }
+  #hand .card.playable { box-shadow: 0 0 0 3px #e8c96a, 0 4px 12px rgba(0,0,0,.55); }
   #hand .card.dim { opacity: .35; pointer-events: none; }
   #hand.waiting .card { cursor: default; }
 
@@ -136,6 +136,10 @@
     display: none; z-index: 7;
   }
   #centerBtn.show { display: block; }
+  #redealBtn {
+    position: absolute; right: 18px; bottom: 18px; display: none; z-index: 7;
+  }
+  #redealBtn.show { display: block; }
 
   /* ---------- Modale de fin ---------- */
   #modal {
@@ -168,7 +172,7 @@
     </div>
     <details>
       <summary>Règles appliquées</summary>
-      <p><b>Équipes :</b> Vous + Nord contre Ouest + Est. À chaque donne, chacun annonce une couleur d'atout ou passe ; la dernière annonce fait le preneur.</p>
+      <p><b>Équipes :</b> Vous + Nord contre Ouest + Est. À chaque donne, chacun annonce une couleur d'atout ou passe ; la dernière annonce fait le preneur. Pendant les enchères, le bouton «&nbsp;Nouvelle donne&nbsp;» fait redistribuer les cartes sans consommer une des 12 donnes.</p>
       <p><b>Valeurs :</b> à l'atout — Valet 20, 9&nbsp;: 14, As 11, 10&nbsp;: 10, Roi 4, Dame 3. Hors atout — As 11, 10&nbsp;: 10, Roi 4, Dame 3, Valet 2. Une donne vaut 162 points (10 de der inclus).</p>
       <p><b>Comptage :</b> le camp du preneur doit faire au moins 82 points. Sinon il est «&nbsp;dedans&nbsp;» et la défense marque 162 (+20 si elle détient la belote). Capot (8 plis) : 252 points.</p>
       <p><b>Belote :</b> Roi + Dame d'atout dans la même main = +20, toujours acquis au camp du détenteur.</p>
@@ -180,7 +184,7 @@
     <div class="seat north" id="seat2"><div class="label">Nord</div><div class="role">votre partenaire</div><div class="mini" id="mini2"></div></div>
     <div class="seat west"  id="seat1"><div class="label">Ouest</div><div class="mini" id="mini1"></div></div>
     <div class="seat east"  id="seat3"><div class="label">Est</div><div class="mini" id="mini3"></div></div>
-    <div class="seat south" id="seat0" style="bottom:118px;left:50%;transform:translateX(-50%);"><div class="label">Vous</div></div>
+    <div class="seat south" id="seat0" style="bottom:140px;left:50%;transform:translateX(-50%);"><div class="label">Vous</div></div>
 
     <div id="trick">
       <div class="slot" data-pos="0"></div>
@@ -204,6 +208,7 @@
     </div>
 
     <button class="actionBtn gold" id="centerBtn">Donne suivante</button>
+    <button class="actionBtn" id="redealBtn">Nouvelle donne</button>
 
     <div id="handWrap"><div id="hand"></div></div>
   </main>
@@ -425,7 +430,7 @@ if (typeof document !== 'undefined' && document.getElementById('table')) {
   const $ = id => document.getElementById(id);
   const els = {
     hand: $('hand'), handWrap: $('handWrap'), banner: $('banner'), toast: $('toast'),
-    bidPanel: $('bidPanel'), centerBtn: $('centerBtn'), contract: $('contract'),
+    bidPanel: $('bidPanel'), centerBtn: $('centerBtn'), redealBtn: $('redealBtn'), contract: $('contract'),
     live: $('live'), scoreBody: document.querySelector('#scoreTable tbody'),
     totUs: $('totUs'), totThem: $('totThem'), modal: $('modal'),
     finalTitle: $('finalTitle'), finalScore: $('finalScore'), finalText: $('finalText')
@@ -437,6 +442,7 @@ if (typeof document !== 'undefined' && document.getElementById('table')) {
 
   let game = { scores: [0, 0], dealNo: 1, dealResults: [], hands: null, trick: [], phase: 'idle', trump: null, taker: null, points: [0, 0], tricksWon: [0, 0] };
   let uiResolveCard = null, uiResolveBid = null, uiResolveNext = null;
+  let redealRequested = false;
 
   /* ---------- rendu ---------- */
   function cardHTML(c, extra = '', small = false) {
@@ -593,10 +599,31 @@ if (typeof document !== 'undefined' && document.getElementById('table')) {
     });
   }
 
+  $('redealBtn').addEventListener('click', () => {
+    redealRequested = true;
+    if (uiResolveBid) {
+      els.bidPanel.classList.remove('show');
+      const r = uiResolveBid;
+      uiResolveBid = null;
+      r({ redeal: true });
+    }
+  });
+
+  async function maybeRedeal() {
+    if (!redealRequested) return false;
+    els.redealBtn.classList.remove('show');
+    setActiveSeat(-1);
+    setBanner('Nouvelle donne demandée — redistribution…');
+    await sleep(1000);
+    return true;
+  }
+
   $('replayBtn').addEventListener('click', () => location.reload());
 
   /* ---------- déroulement ---------- */
   async function runDeal() {
+    redealRequested = false;
+    els.redealBtn.classList.add('show');
     game = newDealState((game.dealNo - 1) % 4, game.scores, game.dealNo, game.dealResults);
     renderHand(null); renderMiniHands(); renderTrick(); renderContract(); renderLive(); updateScoreTable();
 
@@ -604,10 +631,16 @@ if (typeof document !== 'undefined' && document.getElementById('table')) {
     let bidder = (game.dealer + 1) % 4;
     setBanner(`Donne ${game.dealNo} — enchères (donneur : ${NAMES[game.dealer]})`);
     for (let i = 0; i < 4; i++) {
+      if (await maybeRedeal()) return runDeal();
       setActiveSeat(bidder);
       let bid = null;
       if (bidder === 0) bid = await waitHumanBid();
       else { await sleep(650); bid = aiBid(bidder); }
+      if (bid && bid.redeal) {
+        setBanner('Nouvelle donne demandée — redistribution…');
+        await sleep(800);
+        return runDeal();
+      }
       if (bid) {
         game.currentBid = { seat: bidder, suit: bid.suit };
         setBanner(`${NAMES[bidder]} annonce ${SUITS[bid.suit]}`);
@@ -617,7 +650,9 @@ if (typeof document !== 'undefined' && document.getElementById('table')) {
       }
       bidder = (bidder + 1) % 4;
     }
+    if (await maybeRedeal()) return runDeal();
     setActiveSeat(-1);
+    els.redealBtn.classList.remove('show');
     if (!game.currentBid) {
       setBanner('Tout le monde passe — nouvelle donne…');
       await sleep(1400);
